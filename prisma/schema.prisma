@@ -26,6 +26,8 @@ model User {
   sessions      Session[]
   accounts      Account[]
   verifications Verification[]
+  hackathons    Hackathon[]
+  hackathonParticipants HackathonParticipant[]
 }
 
 model Session {

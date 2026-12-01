@@ -76,6 +76,50 @@ App is fully built and tested. Next steps would be:
 - Consider adding social providers (Google, GitHub) to Better Auth if needed
 - Consider adding Better Auth plugins (organization, twoFactor, etc.)
 
+## User Module (completed)
+
+**Endpoints:**
+- `GET /user/all` — Returns all users (Admin-only via `AuthGuard` + `Roles(['ADMIN'])`)
+- `GET /user/:id` — Returns single user by ID, throws 404 if not found
+
+**Files:**
+- `src/common/guards/` — deleted (custom AdminGuard removed)
+- `src/module/user/user.module.ts` — UserModule importing PrismaModule
+- `src/module/user/user.service.ts` — UserService with `findAll()` and `findOne(id)` using PrismaService
+- `src/module/user/user.controller.ts` — UserController with `AuthGuard` + `Roles(['ADMIN'])` on `getAllUsers`, `AuthGuard` on `getUserById`
+
+**Route protection:**
+- `AuthGuard` from `@thallesp/nestjs-better-auth` — handles authentication (session validation)
+- `Roles(['ADMIN'])` from `@thallesp/nestjs-better-auth` — role-based access control on `user.role` field
+- `Session` decorator from `@thallesp/nestjs-better-auth` — extracts session data
+- Global Arcjet middleware runs on all routes
+
+**Registration:** UserModule imported in `src/app.module.ts`
+
+## Response Interceptor (completed)
+
+**Global response wrapper:** All successful responses wrapped in `{ statusCode, message, data }`
+
+**Files:**
+- `src/common/decorators/response-message.decorator.ts` — `@ResponseMessage(message)` decorator using `SetMetadata`
+- `src/common/interceptors/response.interceptor.ts` — `ResponseInterceptor` implementing `NestInterceptor`, reads `@ResponseMessage` metadata via `Reflector`, defaults to `"Success"`
+- `src/main.ts` — `app.useGlobalInterceptors(new ResponseInterceptor(app.get(Reflector)))` wired globally
+
+**Response format:**
+```json
+{
+  "statusCode": 200,
+  "message": "Success",
+  "data": { ... }
+}
+```
+
+**Usage:**
+- Default message: `"Success"` (when no `@ResponseMessage` decorator)
+- Custom message: `@ResponseMessage('Users retrieved successfully')` on controller method
+
+**Registration:** Global interceptor registered in `main.ts` via `useGlobalInterceptors`
+
 ## Open questions
 
 - Whether to add Better Auth plugins (organization, twoFactor, etc.)
