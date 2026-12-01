@@ -4,7 +4,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Hackathon, Prisma } from '../../generated/prisma/client.js';
+import {
+  Hackathon,
+  HackathonParticipant,
+  Prisma,
+} from '../../generated/prisma/client.js';
 import { PrismaService } from '../../lib/database/prisma.service';
 import { CreateHackathonDto } from './dto/create-hackathon.dto';
 import { ListHackathonsQueryDto } from './dto/list-hackathons-query.dto';
@@ -119,6 +123,40 @@ export class HackathonService {
       return { id: record.id };
     } catch (error) {
       this.throwDeleteError(error);
+    }
+  }
+
+  async join(
+    hackathonId: number,
+    userId: number,
+  ): Promise<HackathonParticipant> {
+    const hackathon = await this.prisma.hackathon.findUnique({
+      where: { id: hackathonId },
+      select: { isActive: true, endDate: true },
+    });
+    if (!hackathon) {
+      throw new NotFoundException('Hackathon not found');
+    }
+    if (!hackathon.isActive) {
+      throw new BadRequestException('Hackathon is not active');
+    }
+    if (hackathon.endDate.getTime() < Date.now()) {
+      throw new BadRequestException('Hackathon has ended');
+    }
+
+    try {
+      return await this.prisma.hackathonParticipant.create({
+        data: { userId, hackathonId },
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new BadRequestException('Already joined this Hackathon');
+      }
+
+      throw error;
     }
   }
 

@@ -1,8 +1,16 @@
 import 'reflect-metadata';
 import { jest } from '@jest/globals';
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Hackathon, Prisma } from '../../generated/prisma/client.js';
+import {
+  Hackathon,
+  HackathonParticipant,
+  Prisma,
+} from '../../generated/prisma/client.js';
 import { PrismaService } from '../../lib/database/prisma.service';
 import { CreateHackathonDto } from './dto/create-hackathon.dto';
 import { ListHackathonsQueryDto } from './dto/list-hackathons-query.dto';
@@ -20,6 +28,9 @@ describe('HackathonService', () => {
       findMany: jest.Mock;
       findUnique: jest.Mock;
       update: jest.Mock;
+    };
+    hackathonParticipant: {
+      create: jest.Mock;
     };
   };
   let transaction: {
@@ -40,6 +51,12 @@ describe('HackathonService', () => {
     createdAt: new Date('2029-01-01T00:00:00.000Z'),
     updatedAt: new Date('2029-01-01T00:00:00.000Z'),
   };
+  const participant: HackathonParticipant = {
+    id: 21,
+    userId: 12,
+    hackathonId: 8,
+    createdAt: new Date('2029-01-01T00:00:00.000Z'),
+  };
 
   beforeEach(async () => {
     transaction = {
@@ -58,6 +75,9 @@ describe('HackathonService', () => {
         findUnique: jest.fn(),
         update: jest.fn(),
       },
+      hackathonParticipant: {
+        create: jest.fn(),
+      },
     };
     prisma.$transaction.mockImplementation(
       async (callback: (client: typeof transaction) => Promise<unknown>) =>
@@ -72,6 +92,10 @@ describe('HackathonService', () => {
     }).compile();
 
     service = module.get<HackathonService>(HackathonService);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   it('lists in stable order from a repeatable read snapshot', async () => {
@@ -207,5 +231,110 @@ describe('HackathonService', () => {
     await expect(service.remove(record.id)).rejects.toBeInstanceOf(
       ConflictException,
     );
+  });
+
+  it('creates a participant using the authenticated user and route IDs', async () => {
+    const endDate = new Date('2099-05-02T10:00:00.000Z');
+    prisma.hackathon.findUnique.mockResolvedValue({
+      isActive: true,
+      endDate,
+    });
+    prisma.hackathonParticipant.create.mockResolvedValue(participant);
+
+    await expect(service.join(8, 12)).resolves.toBe(participant);
+
+    expect(prisma.hackathon.findUnique).toHaveBeenCalledWith({
+      where: { id: 8 },
+      select: { isActive: true, endDate: true },
+    });
+    expect(prisma.hackathonParticipant.create).toHaveBeenCalledWith({
+      data: { userId: 12, hackathonId: 8 },
+    });
+  });
+
+  it.each([
+    {
+      state: 'inactive',
+      isActive: false,
+      endDate: new Date('2099-05-02T10:00:00.000Z'),
+    },
+    {
+      state: 'ended',
+      isActive: true,
+      endDate: new Date('2029-05-02T10:00:00.000Z'),
+    },
+  ])('rejects joining an $state Hackathon', async ({ isActive, endDate }) => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2030-05-02T10:00:00.000Z'));
+    prisma.hackathon.findUnique.mockResolvedValue({ isActive, endDate });
+
+    await expect(service.join(8, 12)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(prisma.hackathonParticipant.create).not.toHaveBeenCalled();
+  });
+
+  it('allows joining when the end date is exactly the current time', async () => {
+    const now = new Date('2030-05-02T10:00:00.000Z');
+    jest.useFakeTimers();
+    jest.setSystemTime(now);
+    prisma.hackathon.findUnique.mockResolvedValue({
+      isActive: true,
+      endDate: now,
+    });
+    prisma.hackathonParticipant.create.mockResolvedValue(participant);
+
+    await expect(service.join(8, 12)).resolves.toBe(participant);
+  });
+
+  it('returns not found when the Hackathon does not exist', async () => {
+    prisma.hackathon.findUnique.mockResolvedValue(null);
+
+    await expect(service.join(8, 12)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(prisma.hackathonParticipant.create).not.toHaveBeenCalled();
+  });
+
+  it('returns one participant and a bad request for concurrent duplicate joins', async () => {
+    prisma.hackathon.findUnique.mockResolvedValue({
+      isActive: true,
+      endDate: new Date('2099-05-02T10:00:00.000Z'),
+    });
+    prisma.hackathonParticipant.create
+      .mockResolvedValueOnce(participant)
+      .mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+        code: 'P2002',
+        clientVersion: 'test',
+      }),
+      );
+
+    const outcomes = await Promise.allSettled([
+      service.join(8, 12),
+      service.join(8, 12),
+    ]);
+
+    expect(
+      outcomes.filter((outcome) => outcome.status === 'fulfilled'),
+    ).toHaveLength(1);
+    const failures = outcomes.filter(
+      (outcome) => outcome.status === 'rejected',
+    );
+    expect(failures).toHaveLength(1);
+    if (failures[0].status === 'rejected') {
+      expect(failures[0].reason).toBeInstanceOf(BadRequestException);
+    }
+  });
+
+  it('rethrows unexpected participant creation errors', async () => {
+    const error = new Error('Database unavailable');
+    prisma.hackathon.findUnique.mockResolvedValue({
+      isActive: true,
+      endDate: new Date('2099-05-02T10:00:00.000Z'),
+    });
+    prisma.hackathonParticipant.create.mockRejectedValue(error);
+
+    await expect(service.join(8, 12)).rejects.toBe(error);
   });
 });

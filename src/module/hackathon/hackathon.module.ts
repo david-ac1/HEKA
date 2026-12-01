@@ -3,6 +3,7 @@ import { HackathonService } from './hackathon.service';
 import { HackathonController } from './hackathon.controller';
 import { HackathonValidationPipe } from './pipes/hackathon-validation.pipe';
 import { PositiveSafeIntegerPipe } from './pipes/positive-safe-integer.pipe';
+import { RejectRequestBodyPipe } from './pipes/reject-request-body.pipe';
 import { RejectUnexpectedFieldsPipe } from './pipes/reject-unexpected-fields.pipe';
 
 @Module({
@@ -11,6 +12,7 @@ import { RejectUnexpectedFieldsPipe } from './pipes/reject-unexpected-fields.pip
     HackathonService,
     HackathonValidationPipe,
     PositiveSafeIntegerPipe,
+    RejectRequestBodyPipe,
     RejectUnexpectedFieldsPipe,
   ],
 })

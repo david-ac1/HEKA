@@ -1,35 +1,29 @@
-# Memory — Hackathon CRUD
+# Memory: Hackathon Participant Join
 
 Last updated: 2026-12-01
 
 ## What was built
 
-- Implemented authenticated Hackathon list, detail, create, update, and delete routes with admin only writes.
-- Added strict request DTO validation, pagination, session derived authorship, consistent date mapping, and database conflict handling.
-- Added and applied the date range constraint migration. Verified the constraint is live.
-- Enrolled the feature in `docs/scope/scope.md` and saved its spec and verification steps under `docs/specs/0001-hackathon-crud/`.
-- Updated Jest configuration and scripts so tests work with the project ESM dependencies.
+Added `POST /hackathon/:id/join` in the existing Hackathon controller and service. The route requires the PARTICIPANT role, reads the user ID from the authenticated session, rejects request bodies, checks Hackathon eligibility, creates a participant row, and maps duplicate unique constraint errors to HTTP 400.
+
+Updated the Hackathon controller and service tests, added tests for the request body pipe, and updated the Hackathon spec, verification checklist, and scope milestones.
 
 ## Decisions made
 
-- CRUD behavior, access rules, pagination, validation, concurrency behavior, and response messages are recorded in the accepted feature spec.
-- The scope uses Tracer Bullet and Beta defaults. Verification and test stages remain open.
+The accepted spec records that inactive and ended Hackathons return HTTP 400, missing Hackathons return HTTP 404, and a Hackathon ending exactly at the current server time remains joinable. Eligibility uses the state read during the join request, so a concurrent admin update after that read does not cancel the join. The existing `(userId, hackathonId)` database unique constraint protects against duplicate joins.
 
 ## Problems solved
 
-- Jest needed ESM mode and an explicit TypeScript root directory to run the existing test setup with the current dependency versions.
+The existing unexpected fields pipe did not reject all possible request bodies, so a focused pipe now enforces the no body contract.
 
 ## Current state
 
-- `npm test -- --runInBand` passes all 22 tests.
-- `npm run build` passes.
-- `npm run lint` passes with one pre existing unused parameter warning in `src/module/user/user.controller.ts`.
-- The scope and spec build tasks are marked complete. The feature remains `in-progress`.
+The join implementation and build plan tasks are complete. All 37 tests pass and `npm run build` succeeds. Lint passes with one pre existing unused parameter warning in `src/module/user/user.controller.ts`. The scope feature remains `in-progress`; Verify and Test are still open.
 
 ## Next session starts with
 
-- Run `/check verify Hackathon CRUD`, then `/test Hackathon CRUD`. The engineer can then decide whether to mark the feature done.
+Run `/check verify Hackathon CRUD`, then `/test Hackathon CRUD`. The engineer can then decide whether to mark the feature done.
 
 ## Open questions
 
-- The existing Better Auth session and role model still needs its separate architecture spec before authentication behavior is expanded.
+The separate Better Auth session and role architecture spec remains a follow up before authentication behavior is expanded.

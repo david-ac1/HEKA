@@ -2,7 +2,7 @@
 
 ## Context
 
-The project has a Hackathon database model, a create request DTO, session authentication, and a response wrapper, but no Hackathon read or write routes. The model already links each Hackathon to its author and to any participant registrations.
+The project has a Hackathon database model, session authentication, and a response wrapper. The Hackathon API now supports reads and admin management, but it does not yet have a participant join route. The participant table already links each registration to a user and a Hackathon.
 
 > **Premise note:** This feature relies on the existing Better Auth session and ADMIN role setup, but that authentication design has no spec in the repository. This CRUD spec treats the current integration as established and adds a follow up to document the auth and session model before expanding it.
 
@@ -60,3 +60,49 @@ Use a cursor and page size for the list route, while retaining the same CRUD rou
 ## Rationale
 
 The model, authentication provider, and response wrapper are already in the project, so reusing them avoids new infrastructure and keeps the feature within the existing NestJS module. Page based pagination provides a practical bound without introducing cursor state. The requested author identity and role rules fit the current session and role model.
+
+## Participant join decision
+
+Adding a join route does not replace an existing participant workflow, so a strangler cutover is not needed. Replacing the Hackathon module would add migration and integration risk without improving this single operation.
+
+### Option 1: Extend the existing Hackathon module
+
+Add the join route to the current controller and service. Reuse its authentication guard, role decorator, Prisma service, response wrapper, and the participant model's unique constraint.
+
+**Pros**:
+
+1. Keeps the route beside the Hackathon resource it acts on.
+2. Uses the existing unique constraint to prevent concurrent duplicate registrations.
+3. Requires no schema migration or new infrastructure.
+
+**Cons**:
+
+1. The Hackathon service gains one participant operation.
+
+### Option 2: Add a separate participation module
+
+Create a dedicated controller and service for participant registration.
+
+**Pros**:
+
+1. Separates participant behavior if registration grows into a broader lifecycle.
+
+**Cons**:
+
+1. Adds module and provider wiring for one operation.
+2. Requires cross module integration with the existing Hackathon routes and shared validation patterns.
+
+### Option 3: Replace the Hackathon module
+
+Move existing Hackathon routes and participant registration into a new subsystem.
+
+**Pros**:
+
+1. Could establish a separate boundary if the Hackathon API were already unmaintainable.
+
+**Cons**:
+
+1. Replaces working CRUD routes without a demonstrated need.
+2. Adds route migration risk and broader testing work for no benefit to this request.
+
+The existing module is maintained and already owns the target resource. Extending it is the smallest safe change. Reading eligibility once and then inserting leaves the unique database constraint as the atomic protection against duplicate joins. A concurrent admin update after the eligibility read does not cancel the in flight join, as chosen for this feature.

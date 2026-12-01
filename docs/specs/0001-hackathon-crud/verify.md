@@ -17,13 +17,20 @@ _Steps derived from spec 0001 acceptance criteria. `/check verify` runs these; `
 - [ ] Delete a Hackathon without participants and confirm the returned ID. Try one with participants and confirm 409 with both records preserved. AC-4.
 - [ ] Try malformed dates, dates without a timezone, non future dates, null required fields, empty updates, unknown fields, and invalid page or limit values. Confirm 400 responses use the property and message array. AC-2, AC-3, AC-5, AC-6.
 - [ ] Try invalid IDs and unknown query fields. Confirm 400. Request a missing Hackathon and confirm 404, including a concurrent delete or update race. AC-6.
-- [ ] Confirm anonymous requests are denied, signed in users can read, non admins cannot write, and any admin can manage a Hackathon. AC-7.
+- [ ] Confirm anonymous requests are denied, signed in users can read, non admins cannot create, update, or delete, and any admin can manage a Hackathon. AC-7.
+- [ ] Join an active Hackathon that has not ended as a PARTICIPANT. Confirm the returned participant record uses the route Hackathon ID, the session user ID, and database generated fields. AC-7, AC-8.
+- [ ] Try invalid IDs and a missing, inactive, and ended Hackathon. Confirm 400 for invalid IDs, 404 for missing, and 400 for inactive or ended. AC-6, AC-9.
+- [ ] Send a request body to the join route. Confirm it is rejected with HTTP 400 and cannot supply or override the session user's ID. AC-6, AC-8.
+- [ ] Join twice and submit concurrent join requests for the same user and Hackathon. Confirm each duplicate returns 400 and only one row exists. AC-10.
+- [ ] Try the join route as an ADMIN and another signed in role. Confirm both are denied. AC-7.
+- [ ] For a successful join, confirm HTTP 201, the message `Hackathon joined successfully`, and the returned data is the created participant record. AC-8.
+- [ ] Set `endDate` to the current server time and confirm joining is allowed. Set it before the current time and confirm HTTP 400. AC-8, AC-9.
 
 ## Commands
 
-- [ ] `npm test -- --runInBand` → all tests pass. AC-1 through AC-7.
-- [ ] `npm run build` → the application builds cleanly. AC-1 through AC-7.
+- [ ] `npm test -- --runInBand` → all tests pass. AC-1 through AC-10.
+- [ ] `npm run build` → the application builds cleanly. AC-1 through AC-10.
 
 ## Acceptance-criteria coverage
 
-- AC-1 through AC-7 are covered by the manual steps and commands above.
+- AC-1 through AC-10 are covered by the manual steps and commands above.

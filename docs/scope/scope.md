@@ -24,6 +24,8 @@ Admins can manage Hackathons, while signed in users can read them.
   - [x] Build paginated list and detail routes
   - [x] Build admin creation with session authorship
   - [x] Build admin updates and deletion conflict handling
+  - [x] Build participant joining with eligibility checks and session authorship (AC-7 to AC-9)
+  - [x] Enforce duplicate prevention and test join authorization and invalid requests (AC-6 to AC-10)
 - [ ] Verify it: `/check verify Hackathon CRUD`
 - [ ] Test it: `/test Hackathon CRUD`
 

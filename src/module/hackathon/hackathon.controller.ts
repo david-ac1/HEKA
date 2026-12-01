@@ -26,6 +26,7 @@ import { UpdateHackathonDto } from './dto/update-hackathon.dto';
 import { HackathonService } from './hackathon.service';
 import { HackathonValidationPipe } from './pipes/hackathon-validation.pipe';
 import { PositiveSafeIntegerPipe } from './pipes/positive-safe-integer.pipe';
+import { RejectRequestBodyPipe } from './pipes/reject-request-body.pipe';
 import { RejectUnexpectedFieldsPipe } from './pipes/reject-unexpected-fields.pipe';
 
 @Controller('hackathon')
@@ -62,14 +63,20 @@ export class HackathonController {
     @Session() session: UserSession<Auth>,
     @Query(RejectUnexpectedFieldsPipe) _query: Record<string, unknown>,
   ) {
-    const authorId = Number(session.user.id);
-    if (!Number.isSafeInteger(authorId) || authorId < 1) {
-      throw new InternalServerErrorException(
-        'Authenticated user ID is not a positive safe integer',
-      );
-    }
+    return this.hackathonService.create(dto, this.getAuthenticatedUserId(session));
+  }
 
-    return this.hackathonService.create(dto, authorId);
+  @Post(':id/join')
+  @Roles(['PARTICIPANT'])
+  @ResponseMessage('Hackathon joined successfully')
+  @HttpCode(201)
+  async join(
+    @Param('id', PositiveSafeIntegerPipe) id: number,
+    @Session() session: UserSession<Auth>,
+    @Body(RejectRequestBodyPipe) _body: unknown,
+    @Query(RejectUnexpectedFieldsPipe) _query: Record<string, unknown>,
+  ) {
+    return this.hackathonService.join(id, this.getAuthenticatedUserId(session));
   }
 
   @Patch(':id')
@@ -94,5 +101,16 @@ export class HackathonController {
     @Body(RejectUnexpectedFieldsPipe) _body: Record<string, unknown>,
   ) {
     return this.hackathonService.remove(id);
+  }
+
+  private getAuthenticatedUserId(session: UserSession<Auth>): number {
+    const userId = Number(session.user.id);
+    if (!Number.isSafeInteger(userId) || userId < 1) {
+      throw new InternalServerErrorException(
+        'Authenticated user ID is not a positive safe integer',
+      );
+    }
+
+    return userId;
   }
 }

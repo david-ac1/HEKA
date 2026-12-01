@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthGuard } from '@thallesp/nestjs-better-auth';
+import { HTTP_CODE_METADATA } from '@nestjs/common/constants';
 import { RESPONSE_MESSAGE } from '../../common/decorators/response-message.decorator';
 import { CreateHackathonDto } from './dto/create-hackathon.dto';
 import { HackathonService } from './hackathon.service';
@@ -11,6 +12,7 @@ describe('HackathonController', () => {
   let controller: HackathonController;
   const service = {
     create: jest.fn(),
+    join: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -35,6 +37,9 @@ describe('HackathonController', () => {
       ).toEqual(['ADMIN']);
     }
     expect(
+      Reflect.getMetadata('ROLES', HackathonController.prototype.join),
+    ).toEqual(['PARTICIPANT']);
+    expect(
       Reflect.getMetadata('ROLES', HackathonController.prototype.findAll),
     ).toBeUndefined();
     expect(
@@ -49,6 +54,18 @@ describe('HackathonController', () => {
         HackathonController.prototype.remove,
       ),
     ).toBe('Hackathon deleted successfully');
+    expect(
+      Reflect.getMetadata(
+        RESPONSE_MESSAGE,
+        HackathonController.prototype.join,
+      ),
+    ).toBe('Hackathon joined successfully');
+    expect(
+      Reflect.getMetadata(
+        HTTP_CODE_METADATA,
+        HackathonController.prototype.join,
+      ),
+    ).toBe(201);
   });
 
   it('uses the session user as the author and sets the write message', async () => {
@@ -67,5 +84,11 @@ describe('HackathonController', () => {
         HackathonController.prototype.create,
       ),
     ).toBe('Hackathon created successfully');
+  });
+
+  it('passes the route ID and session user ID to the join service', async () => {
+    await controller.join(8, { user: { id: '42' } }, undefined, {});
+
+    expect(service.join).toHaveBeenCalledWith(8, 42);
   });
 });
