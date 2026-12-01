@@ -1,114 +1,91 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# HEKA Backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+HEKA is a NestJS and Express API for hackathon events. It uses PostgreSQL with Prisma, Better Auth for authentication, and optional Arcjet protection.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Requirements
 
-## Description
+You need Node.js, npm, and access to a PostgreSQL database.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Install
 
-## Project setup
+Clone the repository, enter its directory, and install the locked dependencies:
 
 ```bash
-$ npm install
+npm ci
 ```
 
-## Compile and run the project
+## Configure
+
+Create a root `.env` file for local development. Set these values in your deployment environment for production.
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | PostgreSQL connection string used by Prisma and Better Auth |
+| `BETTER_AUTH_SECRET` | Yes in production | Random secret used by Better Auth. Use at least 32 characters and keep it private |
+| `BETTER_AUTH_URL` | Recommended | Canonical application URL, such as `http://localhost:3000` locally |
+| `PORT` | No | HTTP port. Defaults to `3000` |
+| `ARCJET_KEY` | No | Enables Arcjet protection when configured |
+| `ARCJET_MODE` | No | Arcjet mode. Defaults to `DRY_RUN`; use `LIVE` to enforce its rules |
+
+Without `ARCJET_KEY`, Arcjet protection is disabled. The `.env` file is ignored by Git. Do not commit credentials or production secrets.
+
+## Prepare the database
+
+Prisma uses `prisma7.config.ts` to load the schema and database connection settings. Generate the client and apply migrations in a development database:
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npx prisma generate --config prisma7.config.ts
+npx prisma migrate dev --config prisma7.config.ts
 ```
 
-## Run tests
+## Run locally
+
+Start the API in watch mode:
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm run start:dev
 ```
 
-## Deployment
+The server listens on `http://localhost:3000` by default. Set `PORT` to use another port.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## API overview
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Hackathon routes require an authenticated session. Read routes are available to signed in users. Creating, updating, and deleting require the `ADMIN` role. Joining requires the `PARTICIPANT` role.
+
+| Method | Route | Access |
+| --- | --- | --- |
+| `GET` | `/hackathon?page=1&limit=20` | Signed in user |
+| `GET` | `/hackathon/:id` | Signed in user |
+| `POST` | `/hackathon` | `ADMIN` |
+| `PATCH` | `/hackathon/:id` | `ADMIN` |
+| `DELETE` | `/hackathon/:id` | `ADMIN` |
+| `POST` | `/hackathon/:id/join` | `PARTICIPANT` |
+
+Create and update requests use `startsAt` and `endsAt` as RFC 3339 date time strings with a timezone. List pages default to 20 items and allow up to 100. Successful responses use the `{ statusCode, message, data }` envelope.
+
+## Test and build
+
+Run the unit tests, end to end tests, coverage report, linter, or production build:
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm test -- --runInBand
+npm run test:e2e
+npm run test:cov
+npm run lint
+npm run build
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## Deploy
 
-## Observability
+The repository does not include a Dockerfile or configuration for a specific hosting provider. For a Node.js host, provide the production environment variables, build the app, apply migrations once as part of the release, then start the server:
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+```bash
+npm ci
+npm run build
+npx prisma migrate deploy --config prisma7.config.ts
+npm run start:prod
+```
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
+Keep `DATABASE_URL` and `BETTER_AUTH_SECRET` in the hosting provider's secret manager. Set `BETTER_AUTH_URL` to the public application URL and configure HTTPS at the host or reverse proxy.
 
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observer](https://observer.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+The package also provides `npm run deploy`, which invokes `nest deploy` for NestJS Mau. Use it only after configuring a Mau deployment and its AWS requirements.
