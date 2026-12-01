@@ -8,6 +8,7 @@ import { PrismaModule } from './lib/database/prisma.module';
 import { AuthModule } from '@thallesp/nestjs-better-auth';
 import { auth } from './lib/auth/auth';
 import { UserModule } from './module/user/user.module';
+import { HackathonModule } from './module/hackathon/hackathon.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { UserModule } from './module/user/user.module';
     PrismaModule,
     AuthModule.forRoot({ auth }),
     UserModule,
+    HackathonModule,
   ],
   controllers: [AppController],
   providers: [AppService, ArcjetMiddleware],

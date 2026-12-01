@@ -13,61 +13,61 @@ datasource db {
 }
 
 model User {
-  id            Int      @id @default(autoincrement())
-  email         String   @unique
-  emailVerified DateTime?
-  image         String?
-  name          String?
-  password      String?
-  role          String   @default("PARTICIPANT")
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  posts         Post[]
-  sessions      Session[]
-  accounts      Account[]
-  verifications Verification[]
-  hackathons    Hackathon[]
+  id                    Int                    @id @default(autoincrement())
+  email                 String                 @unique
+  emailVerified         DateTime?
+  image                 String?
+  name                  String?
+  password              String?
+  role                  String                 @default("PARTICIPANT")
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  posts                 Post[]
+  sessions              Session[]
+  accounts              Account[]
+  verifications         Verification[]
+  hackathons            Hackathon[]
   hackathonParticipants HackathonParticipant[]
 }
 
 model Session {
-  id           String   @id @default(cuid())
-  token        String   @unique
-  ipAddress    String?
-  userAgent    String?
-  userId       Int
-  user         User     @relation(fields: [userId], references: [id])
-  expiresAt    DateTime
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id        String   @id @default(cuid())
+  token     String   @unique
+  ipAddress String?
+  userAgent String?
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Account {
-  id                 String      @id @default(cuid())
-  accountId          String
-  providerId         String
-  userId             Int
-  user               User        @relation(fields: [userId], references: [id])
-  accessToken        String?
-  refreshToken       String?
-  idToken            String?
-  accessTokenExpiresAt DateTime?
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                Int
+  user                  User      @relation(fields: [userId], references: [id])
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
   refreshTokenExpiresAt DateTime?
-  scope              String?
-  password           String?
-  createdAt          DateTime    @default(now())
-  updatedAt          DateTime    @updatedAt
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 }
 
 model Verification {
-  id           String   @id @default(cuid())
-  identifier   String
-  value        String
-  expiresAt    DateTime
-  userId       Int?
-  user         User?    @relation(fields: [userId], references: [id])
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  userId     Int?
+  user       User?    @relation(fields: [userId], references: [id])
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 }
 
 model Post {
@@ -77,4 +77,29 @@ model Post {
   published Boolean @default(false)
   author    User    @relation(fields: [authorId], references: [id])
   authorId  Int
+}
+
+model Hackathon {
+  id           Int                    @id @default(autoincrement())
+  name         String
+  description  String?
+  startDate    DateTime
+  endDate      DateTime
+  isActive     Boolean                @default(true)
+  authorId     Int
+  author       User                   @relation(fields: [authorId], references: [id])
+  participants HackathonParticipant[]
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+}
+
+model HackathonParticipant {
+  id          Int       @id @default(autoincrement())
+  userId      Int
+  hackathonId Int
+  user        User      @relation(fields: [userId], references: [id])
+  hackathon   Hackathon @relation(fields: [hackathonId], references: [id])
+  createdAt   DateTime  @default(now())
+
+  @@unique([userId, hackathonId])
 }
