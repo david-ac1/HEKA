@@ -2,6 +2,10 @@
 
 HEKA is a NestJS and Express API for hackathon events. It uses PostgreSQL with Prisma, Better Auth for authentication, and optional Arcjet protection.
 
+## The name
+
+HEKA takes its name from the ancient Egyptian concept of magic: _heka_ was believed to bring things to life through words, intention, and action. In the same spirit, this project uses code and ideas to create something real out of nothing but imagination.
+
 ## Requirements
 
 You need Node.js, npm, and access to a PostgreSQL database.
