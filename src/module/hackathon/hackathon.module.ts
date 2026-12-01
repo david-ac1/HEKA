@@ -1,9 +1,17 @@
 import { Module } from '@nestjs/common';
 import { HackathonService } from './hackathon.service';
 import { HackathonController } from './hackathon.controller';
+import { HackathonValidationPipe } from './pipes/hackathon-validation.pipe';
+import { PositiveSafeIntegerPipe } from './pipes/positive-safe-integer.pipe';
+import { RejectUnexpectedFieldsPipe } from './pipes/reject-unexpected-fields.pipe';
 
 @Module({
   controllers: [HackathonController],
-  providers: [HackathonService],
+  providers: [
+    HackathonService,
+    HackathonValidationPipe,
+    PositiveSafeIntegerPipe,
+    RejectUnexpectedFieldsPipe,
+  ],
 })
 export class HackathonModule {}
